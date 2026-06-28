@@ -1,19 +1,34 @@
 from pymilvus import connections, Collection
 from FlagEmbedding import BGEM3FlagModel
+import os
 
 class MilvusRetriever:
-    def __init__(self, collection_name="hust_docs_v2", host="127.0.0.1", port="19530"):
-        """
-        Khởi tạo kết nối Milvus, load Collection và Model Embedding.
-        """
-        print("Đang kết nối tới Milvus...")
-        connections.connect(host=host, port=port)
-        
+    def __init__(
+        self,
+        collection_name="hust_docs_v2",
+        uri="https://in03-1add51e78766c58.serverless.aws-eu-central-1.cloud.zilliz.com",
+        token=None,
+    ):
+        print("Đang kết nối tới Zilliz Cloud...")
+
+        if token is None:
+            token = os.getenv("MILVUS_TOKEN")
+
+        connections.connect(
+            alias="default",
+            uri=uri,
+            token=token,
+        )
+
         self.collection = Collection(collection_name)
-        self.collection.load() 
-        
+        self.collection.load()
+
         print("Đang load model BGE-M3...")
-        self.model = BGEM3FlagModel('BAAI/bge-m3', use_fp16=True)
+        self.model = BGEM3FlagModel(
+            "BAAI/bge-m3",
+            use_fp16=True
+        )
+
         print("Sẵn sàng tìm kiếm!")
 
     def search(self, query: str, top_k: int = 5, filter_expr: str = None):
